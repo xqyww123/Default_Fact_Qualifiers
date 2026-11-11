@@ -1,0 +1,6 @@
+feature: Isabelle2026/default_fact_qualifiers
+release_tag: Isabelle2026/default_fact_qualifiers/1
+commit: ef59084ddca09d88a4a8f209005adca4f4384249
+base_tag: Isabelle2026/sledgehammer_fact_trigger/2
+base_commit: 10d050614e8d7367732f64c3a03f297dc6cd7082
+build_string_prefix: Isabelle2026
