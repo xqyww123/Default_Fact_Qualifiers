@@ -67,3 +67,10 @@ does not know them either.
   background theory has no qualifiers: a plain theory target parses the attributes of a lemma
   statement there again, and `lemma bar [OF foo]` fails if `foo` needs a qualifier. Names in the
   proof text are not affected.
+
+## Sources
+
+The Isabelle sources a version of this package was made from, with this feature and the ones it is
+built on, are a tag of [isabelle-patched](https://github.com/xqyww123/isabelle-patched) named
+`<Isabelle release>/default_fact_qualifiers/<m>`, where `<m>` is the last number of the package's
+version: version `2026.0.1` was made from `Isabelle2026/default_fact_qualifiers/1`.
