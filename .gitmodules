@@ -1,0 +1,10 @@
+[submodule "worktrees/Isabelle2026-default_fact_qualifiers"]
+	path = worktrees/Isabelle2026-default_fact_qualifiers
+	url = https://github.com/xqyww123/isabelle-patched.git
+	branch = Isabelle2026/default_fact_qualifiers
+	base = Isabelle2026/sledgehammer_fact_trigger
+	ignore = all
+[submodule "worktrees/Isabelle2026-default_fact_qualifiers-stock"]
+	path = worktrees/Isabelle2026-default_fact_qualifiers-stock
+	url = https://github.com/xqyww123/isabelle-patched.git
+	ignore = all

@@ -1,0 +1,11 @@
+(* The test session of default_fact_qualifiers: build it with an extra
+   "-d contrib/default_fact_qualifiers/tests". *)
+
+session Default_Fact_Qualifiers_Test = HOL +
+  description "
+    Checks of default fact qualifiers: which fact a name is read as, and that the name printed for
+    a fact is read back as that fact.  Any failing check fails the build.
+  "
+  options [timeout = 600]
+  theories
+    Default_Fact_Qualifiers_Test

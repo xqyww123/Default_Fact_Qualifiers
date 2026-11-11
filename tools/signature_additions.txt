@@ -1,0 +1,5 @@
+# Every signature entry default_fact_qualifiers adds to an .ML file, as
+# `<path> <SIGNATURE NAME> <keyword> <name>` (check-signatures).
+src/Pure/Isar/proof_context.ML PROOF_CONTEXT val default_fact_qualifiers
+src/Pure/Isar/proof_context.ML PROOF_CONTEXT val put_default_fact_qualifiers
+src/Pure/Isar/proof_context.ML PROOF_CONTEXT val resolve_default_fact_qualifiers
