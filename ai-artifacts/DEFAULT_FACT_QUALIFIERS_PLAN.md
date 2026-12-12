@@ -32,6 +32,9 @@ concept 是 unary 的 light locale（计划在 MLML 的 `ai-artifacts/CONCEPT_UN
 之后、`light_locale` 之前，名字 `default_fact_qualifiers`）
 
 - 本 feature 只做 Pure 里的通用机制：存放这串 qualifier 的地方，加上解析规则。
+- 2026-12-12 起，bundle、attribute、method 的名字也照同一条规则读。那一部分的设计、代码与测试在
+  `BUNDLE_ATTRIBUTE_METHOD_NAMES_PLAN.md`；本文件只讲 fact。规则的函数体随之挪进两处共用的
+  `resolve_default_qualifiers`（那份文件 4.1），下面 3.2 节的 `resolve_default_fact_qualifiers` 现在只调它。
 - concept target 怎样算出这串 qualifier、在哪一刻放进去，属于 light_locale，不在本计划内。
   本 feature 不依赖 concept，也不依赖 `sledgehammer_fact_trigger` 的代码；它在分支链上排在
   `sledgehammer_fact_trigger` 之后只是位置安排。
@@ -47,7 +50,9 @@ concept 是 unary 的 light locale（计划在 MLML 的 `ai-artifacts/CONCEPT_UN
 
 1. 【已定】（用户 2026-11-10："赞同前者赢"）**proof context 自己的 fact 优先。** 如果 stock 解析把 `x` 解析成一个内部名字以
    `local.` 开头的 fact（Isar 证明里 `assume`、`have`、`note`、`obtain`、`case` 绑定的 fact，
-   以及 `this`、`assms`、`that` 都是这种），结果就是它。
+   以及 `this`、`assms`、`that` 都是这种），结果就是它。context 自己起的别名也算它自己的：`local.x` 与 `x`
+   指同一个 fact 时（块里 `named_theorems` 声明的、Eisbach 方法的 `uses` 参数），结果也是它
+   【用户 2026-12-12 08:55:38 UTC「同意」；理由在 `BUNDLE_ATTRIBUTE_METHOD_NAMES_PLAN.md` 第 2 节】。
 2. 【已定】**依次试 qualifier。** 对 i = 1…n，把 `qi` 和 `x` 用点接起来得到名字 `qi.x`；
    如果 stock 解析能把 `qi.x` 解析成一个存在的 fact，那么这次引用的行为与用户亲手写 `qi.x`
    完全相同，到此为止。这句承诺只管"在带 qualifier 的那个 proof context 里解析名字时"
@@ -426,7 +431,31 @@ retrieve"由代码结构保证。
 `Isabelle2026/default_fact_qualifiers`，base `Isabelle2026/sledgehammer_fact_trigger`。
 `new-tree` 已跑，私有树与 stock 树已就位，`.gitmodules` 和两棵树已 staged，尚未提交。
 
-base 的现状（2026-11-11）：本分支已合并 `sledgehammer_fact_trigger` 的第 2 版（tag
+**现状（2026-11-11 晚，由会话 `Sledgehammer trigger` 记下；本段以下到「要加的文件」之前的
+内容是更早的状态，以本段为准）**：写本计划的会话已退出。用户让 `Sledgehammer trigger` 会话
+代做 base 迁移并接手照看本 feature。
+
+- 第 1 版已打标签并推送：`Isabelle2026/default_fact_qualifiers/1`，private tree `ef59084`，
+  feature repository `6a78377`。它建在 `sledgehammer_fact_trigger` 的第 2 版上。conda 试运行
+  `43099235902` 全绿；正式发布那次运行 `43103517922` 被取消，所以**这个包从未上过频道**。
+- 之后 `sledgehammer_fact_trigger` 出了第 3 版（`7de251e`，改
+  `src/HOL/Tools/Sledgehammer/sledgehammer_{fact,util}.ML`、`src/HOL/Tools/try0_util.ML`，新增
+  补丁 `src/HOL/Tools/Metis/metis_tactic.ML`；已在频道上，包 2026.0.3）。
+- base 迁移已做（SKILL 3.3）：合并第 3 版，没有冲突，提交 `e0b9191`，已推送；stock 树在
+  `7de251e`，base tag 是 `Isabelle2026/sledgehammer_fact_trigger/3`。本 feature 相对新 base 仍
+  只改 `src/Pure/Isar/proof_context.ML`。
+- 合并后在私有树里建成：HOL、`Default_Fact_Qualifiers_Test`，以及 base 的测试会话
+  `Sledgehammer_Fact_Trigger_Test`（它比对 Sledgehammer 和 Metis 印出的事实名字，本 feature 改
+  的正是名字的读法和印法；两者叠在一起都通过）。
+- 发布检查清单（SKILL 3.4 第 2 步）在 `e0b9191` 上只读地跑过，五项、文件清单、签名检查都
+  通过。**没有在新 base 上发布**：要发布得出第 2 版，等用户下令。
+- 发布流程变了（补丁工具 1.1.0，已在频道上）：`features` 输入写成
+  `xqyww123/Default_Fact_Qualifiers@Isabelle2026/default_fact_qualifiers/<m>`，流程里不再有
+  feature 表，下面第 6 节第 9 步说的「在 `release-features.yml` 里加一行」不再需要。
+- 已在 MLML 注册为 submodule。`global_form` 和 `light_locale` 也直接建在
+  `sledgehammer_fact_trigger` 上。
+
+base 的旧状态（2026-11-11 早）：本分支已合并 `sledgehammer_fact_trigger` 的第 2 版（tag
 `Isabelle2026/sledgehammer_fact_trigger/2`，`10d0506`，含 `fast_abbrev_printing/2`），stock 树
 在 `10d0506`，base tag 已有。私有树的提交：`cbc25de`（实现）、`ef59084`（合并第 2 版）。
 base 改的六个文件都在 `src/HOL/Tools/` 下，与本 feature 改的 `proof_context.ML` 不相交。

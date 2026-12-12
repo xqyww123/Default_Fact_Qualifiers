@@ -2,7 +2,8 @@
 
 A proof context can carry a list of *default fact qualifiers*. In such a context a fact may be
 named without its qualifier: with the qualifiers `Group.group` and `Group.monoid`, the name `assoc`
-is read as `Group.group.assoc` if that fact exists, otherwise as `Group.monoid.assoc`.
+is read as `Group.group.assoc` if that fact exists, otherwise as `Group.monoid.assoc`. The same
+holds for the names of bundles, attributes and methods.
 
 You need it when you implement a local theory target whose facts are stored as global facts under
 a qualifier, and want its users to write the short names inside the target, including the facts of
@@ -17,6 +18,12 @@ This package changes Isabelle2026 only. It has no Isar syntax.
 Proof_Context.default_fact_qualifiers : Proof.context -> string list
 Proof_Context.put_default_fact_qualifiers : string list -> Proof.context -> Proof.context
 Proof_Context.resolve_default_fact_qualifiers : Proof.context -> xstring -> xstring
+
+Proof_Context.check_entity :
+  Context.generic -> 'a Name_Space.table -> xstring * Position.T -> string * 'a
+Token.check_src_with :
+  (Context.generic -> 'a Name_Space.table -> xstring * Position.T -> string * 'a) ->
+  Proof.context -> (Proof.context -> 'a Name_Space.table) -> Token.src -> Token.src * 'a
 ```
 
 `put_default_fact_qualifiers` replaces the whole list of the context it returns. Contexts made
@@ -27,10 +34,16 @@ normally the full internal name prefix such as `Group.group`.
 
 With the qualifiers `q1`, ..., `qn`, the name `x` is read by the first of these that applies:
 
-1. If `x` is a fact of the proof context itself (`assume`, `have`, `note`, `obtain`, `this`,
-   `assms`, `that`, ...), it is that fact.
+1. If `x` is a name of the proof context itself, it is what the context means by it: a fact of a
+   proof (`assume`, `have`, `note`, `obtain`, `this`, `assms`, `that`, ...), or something that the
+   context has declared (`named_theorems` in a block, the facts in the `uses` of a method).
 2. For the first `qi` such that a fact `qi.x` exists, it is exactly what `qi.x` is in this context.
 3. Otherwise `x` is read as without this package, with the same error message if it is unknown.
+
+The names of bundles, attributes and methods are read by the same rule. Names of the context itself
+are here what its block has declared, and the parameters and the recursive name of a method that is
+being defined with Eisbach. In a context with qualifiers, bundles of the theory can be named that
+the theory got after the context was made, as facts can.
 
 So an earlier qualifier hides a later one, and both hide a global fact of the same name; there is
 no error or warning for that. Write `monoid.one_closed` or `HOL.refl` to get the hidden fact.
@@ -38,6 +51,10 @@ no error or warning for that. Write `monoid.one_closed` or `HOL.refl` to get the
 `resolve_default_fact_qualifiers ctxt x` returns the name that these rules choose: `x` itself or
 some `qi.x`. Code that interns fact names by itself (`Facts.intern` on `Proof_Context.facts_of`)
 must pass each name through it first.
+
+`check_entity` is `Name_Space.check` with these rules; code that looks up names of bundles,
+attributes or methods by itself must use it. `check_src_with check` is `Token.check_src` with
+`check` in the place of `Name_Space.check`.
 
 ## How a name is printed
 
@@ -56,6 +73,7 @@ This holds in the default printing mode; `names_long` and `names_short` keep the
 Code that prints through `Facts.extern`, `Name_Space.extern` or `Global_Theory.print_thm_name`
 does not know the qualifiers and may still print a name that is read as another fact. Completion
 does not know them either.
+The names of bundles, attributes and methods are printed as without this package.
 
 ## What a target that sets the qualifiers must do
 

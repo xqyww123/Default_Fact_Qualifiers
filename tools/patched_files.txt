@@ -1,1 +1,5 @@
+src/Pure/Isar/attrib.ML
+src/Pure/Isar/bundle.ML
+src/Pure/Isar/method.ML
 src/Pure/Isar/proof_context.ML
+src/Pure/Isar/token.ML

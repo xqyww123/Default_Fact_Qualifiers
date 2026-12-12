@@ -3,3 +3,5 @@
 src/Pure/Isar/proof_context.ML PROOF_CONTEXT val default_fact_qualifiers
 src/Pure/Isar/proof_context.ML PROOF_CONTEXT val put_default_fact_qualifiers
 src/Pure/Isar/proof_context.ML PROOF_CONTEXT val resolve_default_fact_qualifiers
+src/Pure/Isar/proof_context.ML PROOF_CONTEXT val check_entity
+src/Pure/Isar/token.ML TOKEN val check_src_with

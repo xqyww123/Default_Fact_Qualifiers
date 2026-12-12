@@ -9,6 +9,8 @@ section \<open>The facts under test\<close>
 
 text \<open>Fact number \<open>n\<close> states \<open>n = n\<close> on \<open>nat\<close>, so a fact is recognised by its statement.\<close>
 
+ML_file \<open>default_fact_qualifiers_test.ML\<close>
+
 ML \<open>
 val T = "Default_Fact_Qualifiers_Test";
 
@@ -19,12 +21,10 @@ fun fact_no thy n =
 fun no_of th =
   snd (HOLogic.dest_number (fst (HOLogic.dest_eq (HOLogic.dest_Trueprop (Thm.prop_of th)))));
 
-(*qualifiers outermost first, each mandatory or not*)
-fun fact_binding quals base =
-  fold_rev (fn (mandatory, q) => Binding.qualify mandatory q) quals (Binding.name base);
-
 fun note_fact (quals, base, n) thy =
-  thy |> Global_Theory.note_thms "" ((fact_binding quals base, []), [([fact_no thy n], [])]) |> snd;
+  thy
+  |> Global_Theory.note_thms "" ((qualified_binding quals base, []), [([fact_no thy n], [])])
+  |> snd;
 \<close>
 
 setup \<open>
@@ -43,17 +43,14 @@ setup \<open>
     ([(true, "Q1")], "nothing", 12),
     ([(true, "Q1"), (false, "opt")], "y", 13),
     ([], "Q1", 14),
-    ([], "nothing", 17)] #>
+    ([], "nothing", 17),
+    ([(true, "Q1"), (true, "P")], "y", 18)] #>
   (fn thy =>
     Global_Theory.add_thms_dynamic
-      (fact_binding [(true, "Q1")] "dyn", fn _ => [fact_no thy 15]) thy)
+      (qualified_binding [(true, "Q1")] "dyn", fn _ => [fact_no thy 15]) thy)
 \<close>
 
 ML \<open>
-fun check name b = if b then () else error ("Failed check: " ^ name);
-
-fun qualified qs = Proof_Context.put_default_fact_qualifiers (map (fn q => T ^ "." ^ q) qs);
-
 fun get ctxt xname = no_of (the_single (Proof_Context.get_thms ctxt xname));
 val resolve = Proof_Context.resolve_default_fact_qualifiers;
 
@@ -107,6 +104,13 @@ val _ = check "5" (get q1 "baz" = 5 andalso get q1 (T ^ ".baz") = 4 andalso get 
 val q1_local =
   q1 |> Proof_Context.note_thms "" ((Binding.name "foo", []), [([fact_no \<^theory> 100], [])]) |> snd;
 val _ = check "6" (get q1_local "foo" = 100 andalso resolve q1_local "foo" = "foo");
+
+(*6b: also under a name for which local.P.y is no name (10e of the plan of the other names)*)
+val q1_local' =
+  q1 |> Proof_Context.note_thms ""
+    ((qualified_binding [(false, "a"), (false, "P")] "y", []),
+      [([fact_no \<^theory> 101], [])]) |> snd;
+val _ = check "6b" (get q1 "P.y" = 18 andalso get q1_local' "P.y" = 101);
 
 (*7: a name with a qualifier of its own*)
 val _ = check "7" (get q1 "sub.x" = 6);
@@ -191,11 +195,7 @@ text \<open>
 context
 begin
 
-local_setup \<open>
-  Local_Theory.map_contexts
-    (K (Proof_Context.put_default_fact_qualifiers
-      ["Default_Fact_Qualifiers_Test.Q1", "Default_Fact_Qualifiers_Test.Q2"]))
-\<close>
+local_setup \<open>Local_Theory.map_contexts (K (qualified ["Q1", "Q2"]))\<close>
 
 (*9: selections, attributes and the places that take a fact.  The facts have no variables and no
   premises, so foo[symmetric] and sym[OF foo] stand for foo[of a] and foo[OF bar]; "unfolding" and

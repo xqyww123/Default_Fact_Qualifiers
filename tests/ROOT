@@ -4,8 +4,12 @@
 session Default_Fact_Qualifiers_Test = HOL +
   description "
     Checks of default fact qualifiers: which fact a name is read as, and that the name printed for
-    a fact is read back as that fact.  Any failing check fails the build.
+    a fact is read back as that fact; and which bundle, attribute or method a name is read as.
+    Any failing check fails the build.
   "
   options [timeout = 600]
+  sessions
+    "HOL-Eisbach"
   theories
     Default_Fact_Qualifiers_Test
+    Bundle_Attribute_Method_Test
