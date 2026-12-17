@@ -58,6 +58,11 @@ concept 是 unary 的 light locale（计划在 MLML 的 `ai-artifacts/CONCEPT_UN
    完全相同，到此为止。这句承诺只管"在带 qualifier 的那个 proof context 里解析名字时"
    （用户 2026-11-10 定）；同一段源文本若在背景 theory 上被再解析一次，那里没有 qualifier
    （2.4 节）。
+   `qi.x` 不是名字时，再按从长到短试 `qi` 每个更短的后缀 `s`：`s.x` 读到的 fact 的全名在 `qi`
+   之下，就取 `s.x`。原因：qualifier 是带 theory 名的完整前缀，而保留 theory 名的名字都不能丢掉
+   一个非强制的 name component 又保留其后另一个非强制的；所以 `T.Q.R.A.G.foo`（`R`、`G` 非强制）叫
+   `Q.A.G.foo`，不叫 `T.Q.A.G.foo`。在 concept 树上先做（`Isabelle2026/concept` 6c4e600，zone E
+   报的）；【用户 2026-12-17「可以，去做吧」：搬到本 feature 的分支】。
 3. 【已定】**否则按 stock 解析 `x`。** 包括查不到时的报错文本和补全建议，一字不变。
 
 `n = 0`（没有设 qualifier）时走的就是 stock 的代码路径，行为与打补丁前相同。
@@ -88,7 +93,8 @@ context 的 default fact qualifiers 是 `["Group.group", "Group.monoid"]`，全�
 - **第 2 步说"好像用户亲手写了 `qi.x`"的理由。** 这样本 feature 不需要自己定义任何查找语义：
   名字的部分限定、隐藏名字、动态 fact、PIDE 的 entity markup（鼠标悬停、跳转到定义）都由
   stock 对 `qi.x` 的处理给出。concept target 放进去的是完整的内部名字前缀
-  （`Group.group`），所以不会有歧义。
+  （`Group.group`），所以 `qi.x` 不会有歧义。第 2 步的后缀 `s.x` 去掉了 theory 名，别的 theory
+  可能存着同一个名字：读到哪条由 name space 定，读到的不在 `qi` 之下就不取（6c4e600 的评审接受了这一点）。
 - **第一个命中的赢、不报歧义、不警告**【已定】（用户 2026-11-10：赞同"排在前面的赢、不报错"）。
   理由：qualifier 的顺序由放它的一方决定（concept 放的顺序是自己、major 链上的祖先、…），
   顺序本身就是优先级。`group.one_closed` 遮住 `monoid.one_closed` 是想要的行为；想要被遮住的
@@ -213,7 +219,7 @@ stock 的 theory target 存一条 lemma 时存两份：context 里一份局部�
 再 `put`，因为谁排前面只有放它的一方能定。
 
 第三项就是 3.2 节的那个函数：给一个用户写的名字，返回规则选中的
-名字（`x` 本身或某个 `qi.x`）。`retrieve_generic`、2.3 的打印谓词、外部工具三方共用这一份，
+名字（`x` 本身、某个 `qi.x`，或某个 `s.x`（2 节第 2 步））。`retrieve_generic`、2.3 的打印谓词、外部工具三方共用这一份，
 规则只有一个实现。README 写明：自己用 `Facts.intern` 解析 fact 名字的代码，要先把名字过一遍
 这个函数。本计划之外的后续工作（MLML）：Isa-Mini 的 `agent_server.ML:958, :1029`、
 `library/proof.ML:1936` 改用它；Isa-Mini `agent_server.ML:963, :1601` 与
@@ -344,7 +350,7 @@ markup 与 stock 没有差别。辅助函数：
 
 没有设 qualifier 的 context：多一次 `Proof_Data` 读取和一次空表判断。设了 n 个 qualifier 的
 context：每次名字引用多至多 1 + 2n 次 name space 查找（`Symtab`/`Change_Table` 查找），不解析
-term，不碰 thm。
+term，不碰 thm；`qi.x` 不是名字时，每个 `qi` 另按它的 name component 数多几次查找（2 节第 2 步）。
 
 ## 4. 测试
 
@@ -402,8 +408,12 @@ term，不碰 thm。
     用 `pure_string_of` 的原因：批量构建全程开着 PIDE 打印模式
     （`isabelle_process.ML:138-139, 188`），`print_thm_name` 返回的字符串里夹着 YXML 标记
     （`pretty.ML:271-273, 510-514`），不能直接比对或读回；先例 `sledgehammer_prover_tactic.ML:77`。
+15. 更短的后缀（2 节第 2 步）：`T.Q3.R.A.G.foo`（`R`、`G` 非强制）与 `T.R.A.G.foo`；qualifier
+    `["T.Q3"]`，`A.G.foo` 得前者，读作 `Q3.A.G.foo`（只试 `qi.x` 时得后者）。另有 `T.O.Q3.G.bar`
+    （`O`、`G` 非强制）：`T.Q3.G.bar` 不是它的名字，`Q3.G.bar` 是，但它不在 `T.Q3` 之下，所以
+    `G.bar` 不经后缀读，`resolve` 返回 `G.bar`（不查"在 `qi` 之下"时得 `Q3.G.bar`）。
 
-第 1、2、3、6 条同时直接断言 `resolve_default_fact_qualifiers` 的返回值。
+第 1、2、3、6、15 条同时直接断言 `resolve_default_fact_qualifiers` 的返回值。
 
 不测的：PIDE markup 落在哪个 entity 上。批量构建里看不到 PIDE 报告；3.2 的"只调用一次
 retrieve"由代码结构保证。

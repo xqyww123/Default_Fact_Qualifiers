@@ -44,7 +44,10 @@ setup \<open>
     ([(true, "Q1"), (false, "opt")], "y", 13),
     ([], "Q1", 14),
     ([], "nothing", 17),
-    ([(true, "Q1"), (true, "P")], "y", 18)] #>
+    ([(true, "Q1"), (true, "P")], "y", 18),
+    ([(true, "Q3"), (false, "R"), (true, "A"), (false, "G")], "foo", 19),
+    ([(false, "R"), (true, "A"), (false, "G")], "foo", 20),
+    ([(false, "O"), (true, "Q3"), (false, "G")], "bar", 21)] #>
   (fn thy =>
     Global_Theory.add_thms_dynamic
       (qualified_binding [(true, "Q1")] "dyn", fn _ => [fact_no thy 15]) thy)
@@ -127,6 +130,15 @@ val _ = check "12"
 
 (*13: a dynamic fact*)
 val _ = check "13" (get q1 "dyn" = 15);
+
+(*15: T.Q3.A.G.foo is no name of T.Q3.R.A.G.foo (R and G optional), but Q3.A.G.foo is; without
+  the shorter suffix, A.G.foo would read T.R.A.G.foo*)
+val q3 = qualified ["Q3"] plain;
+val _ = check "15" (get q3 "A.G.foo" = 19 andalso resolve q3 "A.G.foo" = "Q3.A.G.foo");
+
+(*15b: Q3.G.bar reads T.O.Q3.G.bar (O and G optional), and T.Q3.G.bar is no name of it; without
+  the check that the fact lies under T.Q3, G.bar would resolve to Q3.G.bar*)
+val _ = check "15b" (get plain "Q3.G.bar" = 21 andalso resolve q3 "G.bar" = "G.bar");
 \<close>
 
 

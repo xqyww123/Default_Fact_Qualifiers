@@ -40,7 +40,8 @@ attribute、method 的长名 `monoid.foo` 处处可以。`named_theorems foo` �
    - context 自己的条目，内部名字以 `local.` 开头：证明里的 fact、块里的 bundle；
    - context 自己起的别名，这时 `local.x` 指的也是同一个东西：块里声明的 attribute、method、`named_theorems`，
      Eisbach 的 `methods` 参数、`uses` 名字与递归调用的方法名。
-2. 对第一个使 `qi.x` 存在的 `i`，结果与用户亲手写 `qi.x` 相同。
+2. 对第一个使 `qi.x` 存在的 `i`，结果与用户亲手写 `qi.x` 相同（2026-12-17 起另试 `qi` 更短的后缀，
+   见 `DEFAULT_FACT_QUALIFIERS_PLAN.md` 2 节第 2 步；三类名字共用同一个函数）。
 3. 否则照 stock 读 `x`，包括报错文本和补全建议。
 
 fact 与这三种名字共用这一条规则、一份实现。`n = 0` 时走 stock 的代码路径，行为不变。

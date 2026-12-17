@@ -37,7 +37,9 @@ With the qualifiers `q1`, ..., `qn`, the name `x` is read by the first of these 
 1. If `x` is a name of the proof context itself, it is what the context means by it: a fact of a
    proof (`assume`, `have`, `note`, `obtain`, `this`, `assms`, `that`, ...), or something that the
    context has declared (`named_theorems` in a block, the facts in the `uses` of a method).
-2. For the first `qi` such that a fact `qi.x` exists, it is exactly what `qi.x` is in this context.
+2. For the first `qi` under which `x` names a fact, it is exactly what that name is in this
+   context: `qi.x` if that names a fact; otherwise `s.x` for the longest shorter suffix `s` of
+   `qi` such that `s.x` names a fact whose full name lies under `qi`.
 3. Otherwise `x` is read as without this package, with the same error message if it is unknown.
 
 The names of bundles, attributes and methods are read by the same rule. Names of the context itself
@@ -48,9 +50,15 @@ the theory got after the context was made, as facts can.
 So an earlier qualifier hides a later one, and both hide a global fact of the same name; there is
 no error or warning for that. Write `monoid.one_closed` or `HOL.refl` to get the hidden fact.
 
-`resolve_default_fact_qualifiers ctxt x` returns the name that these rules choose: `x` itself or
-some `qi.x`. Code that interns fact names by itself (`Facts.intern` on `Proof_Context.facts_of`)
-must pass each name through it first.
+The shorter suffixes are needed because a qualifier is a full prefix with the theory name, and no
+name that keeps the theory name drops an optional name component and keeps a later optional one.
+In theory `T`, with the qualifier `T.Q`, the fact `T.Q.R.A.G.foo`, whose components `R` and `G`
+are optional, has the name `Q.A.G.foo` but not `T.Q.A.G.foo`; so `A.G.foo` is read as
+`Q.A.G.foo`.
+
+`resolve_default_fact_qualifiers ctxt x` returns the name that these rules choose: `x` itself,
+some `qi.x`, or some `s.x` as in rule 2. Code that interns fact names by itself (`Facts.intern`
+on `Proof_Context.facts_of`) must pass each name through it first.
 
 `check_entity` is `Name_Space.check` with these rules; code that looks up names of bundles,
 attributes or methods by itself must use it. `check_src_with check` is `Token.check_src` with
