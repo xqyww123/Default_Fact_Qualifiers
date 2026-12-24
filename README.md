@@ -3,7 +3,7 @@
 A proof context can carry a list of *default fact qualifiers*. In such a context a fact may be
 named without its qualifier: with the qualifiers `Group.group` and `Group.monoid`, the name `assoc`
 is read as `Group.group.assoc` if that fact exists, otherwise as `Group.monoid.assoc`. The same
-holds for the names of bundles, attributes and methods.
+holds for the names of bundles, attributes, methods and types.
 
 You need it when you implement a local theory target whose facts are stored as global facts under
 a qualifier, and want its users to write the short names inside the target, including the facts of
@@ -60,6 +60,13 @@ are optional, has the name `Q.A.G.foo` but not `T.Q.A.G.foo`; so `A.G.foo` is re
 some `qi.x`, or some `s.x` as in rule 2. Code that interns fact names by itself (`Facts.intern`
 on `Proof_Context.facts_of`) must pass each name through it first.
 
+Type names are read by the same rule too. Names of the context itself are here the aliases that
+its block has made, by type declarations and by `type_alias`, so a type declared in a block comes
+before a type of the same name under a qualifier, and so does the recursive occurrence of a
+datatype. Code that reads type names by itself must use `Proof_Context.check_type_name` or
+`Proof_Context.read_type_name`, as inner syntax does; `Proof_Context.intern_type` and
+`Sign.intern_type` do not know the qualifiers.
+
 `check_entity` is `Name_Space.check` with these rules; code that looks up names of bundles,
 attributes or methods by itself must use it. `check_src_with check` is `Token.check_src` with
 `check` in the place of `Name_Space.check`.
@@ -82,6 +89,11 @@ Code that prints through `Facts.extern`, `Name_Space.extern` or `Global_Theory.p
 does not know the qualifiers and may still print a name that is read as another fact. Completion
 does not know them either.
 The names of bundles, attributes and methods are printed as without this package.
+
+Type names are printed by the same rule: in the default printing mode, `Proof_Context.extern_type`,
+`markup_type` and `pretty_type`, and the printing of types and terms, print a name that is read
+back as the same type in this context.
+Printing through `Name_Space.extern` on the type name space does not know the qualifiers.
 
 ## What a target that sets the qualifiers must do
 
